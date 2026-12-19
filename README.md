@@ -33,4 +33,4 @@ Green means: every manifest validates against `spec/manifest.md`, every fresh re
 
 ## Status
 
-PoC. Five seed packages, selected by re-derivation frequency (canonical "everyone rewrites this" modules), spanning the guarantee ladder. See `DECISIONS.md` for what is proposed vs stamped.
+PoC built and gated: five seed packages — `semver`, `lru-ttl-cache`, `retry-backoff`, `cursor-pagination`, `date-duration-parse` — 35 fresh reviews, gate **5/5 green** with falsification parity proven (every broken variant goes red). Seeds selected by re-derivation frequency; tiers span `tested` → `contracted`. Distribution artifacts live: `llms.txt`, `skill/registry.md`, `feeds/delta.jsonl`, `demos/contrast-lru.md`. See `DECISIONS.md` — D1–D10 proposed, awaiting stamp.

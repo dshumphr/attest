@@ -1,0 +1,5 @@
+{"date": "2026-12-19", "package": "semver", "guarantee_version": "0->1", "kind": "gotcha", "detail": "seeded: no range support; build metadata ignored in compare; leading zeroes rejected"}
+{"date": "2026-12-19", "package": "lru-ttl-cache", "guarantee_version": "0->1", "kind": "gotcha", "detail": "seeded: lazy TTL — expired entries occupy slots until touched; clock must be monotonic"}
+{"date": "2026-12-19", "package": "retry-backoff", "guarantee_version": "0->1", "kind": "gotcha", "detail": "seeded: full jitter decorrelates but does not eliminate thundering herd across independent callers"}
+{"date": "2026-12-19", "package": "cursor-pagination", "guarantee_version": "0->1", "kind": "gotcha", "detail": "seeded: requires stable source ordering; max_pages truncates silently"}
+{"date": "2026-12-19", "package": "date-duration-parse", "guarantee_version": "0->1", "kind": "gotcha", "detail": "seeded: m = minutes, not months; naive dates only; 2100 is not a leap year"}
