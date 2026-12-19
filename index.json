@@ -1,0 +1,65 @@
+{
+  "generated": "2026-12-19",
+  "packages": [
+    {
+      "name": "cursor-pagination",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "property-tested",
+      "summary": "Cursor pagination as a lazy generator. paginate(fetch, page_size, max_pages=None) drives fetch(cursor)->(items, next_cursor). On a stable source: every item yielded exactly once, in order; terminates in <= ceil(n/page_size)+1 fetches.",
+      "scope_applies": "cursor-driven fetch contract: fetch(cursor) -> (items, next_cursor) with next_cursor=None (or an empty page) signalling the end; single-threaded in-process use; ordering guarantee holds when the source is stable across fetches",
+      "envelope": "paginate 1e6 items end-to-end (in-memory list-slice fetch, fully consumed)",
+      "fresh_reviews": 7,
+      "stale_reviews": 0,
+      "falsification": "5/7 red on broken"
+    },
+    {
+      "name": "date-duration-parse",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "tested",
+      "summary": "Strict ISO date parsing (YYYY-MM-DD, zero-padded, calendar- and leap-valid) plus d/h/m duration parsing to total minutes, with canonical string inverses. Naive dates only; in durations m = MINUTES.",
+      "scope_applies": "naive calendar dates and datetimes' .date() part; durations as d/h/m composites summed in minutes; canonical zero-padded round-trips",
+      "envelope": "parse_date + parse_duration p50/p99 per call pair",
+      "fresh_reviews": 8,
+      "stale_reviews": 0,
+      "falsification": "5/8 red on broken"
+    },
+    {
+      "name": "lru-ttl-cache",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "property-tested",
+      "summary": "Bounded LRU cache with lazy TTL expiry. Single-threaded, in-process, stdlib only. len(cache) <= capacity always holds; expired entries are dropped on read (lazy); put evicts the least-recently-used entry per-put; ttl_ms=0 disables expiry.",
+      "scope_applies": "single-threaded in-process use; hashable keys; ttl_ms=0 disables expiry; clock defaults to time.monotonic and is injectable",
+      "envelope": "get / put p50 (warm)",
+      "fresh_reviews": 6,
+      "stale_reviews": 0,
+      "falsification": "2/6 red on broken"
+    },
+    {
+      "name": "retry-backoff",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "fuzzed",
+      "summary": "Exponential-backoff retry with full/none jitter. First success wins; last exception re-raised after max_calls. Delay before call k+1 <= min(cap_ms, base_ms*2^(k-1)); sleep/rng injectable for testability.",
+      "scope_applies": "in-process; delays in milliseconds (sleep receives them as given); jitter is 'full' (uniform 0..bound) or 'none' (exact bound); any Exception raised by fn is retried",
+      "envelope": "retry() overhead p50 (sleep = no-op recorder)",
+      "fresh_reviews": 7,
+      "stale_reviews": 0,
+      "falsification": "3/7 red on broken"
+    },
+    {
+      "name": "semver",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "contracted",
+      "summary": "Strict semver per semver.org 2.0.0: parse/compare/increment. compare is a total order with build metadata ignored (proof: contract.antt); parse is strict \u2014 X.Y.Z only, no leading zeroes; increment drops pre/build. No range support.",
+      "scope_applies": "single-threaded in-process use; canonical strict semver strings; precedence exactly per semver.org 2.0.0 section 11",
+      "envelope": "parse p50/p99 latency",
+      "fresh_reviews": 7,
+      "stale_reviews": 0,
+      "falsification": "2/7 red on broken"
+    }
+  ]
+}

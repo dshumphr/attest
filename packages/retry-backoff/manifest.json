@@ -1,0 +1,36 @@
+{
+  "name": "retry-backoff",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "fuzzed",
+  "summary": "Exponential-backoff retry with full/none jitter. First success wins; last exception re-raised after max_calls. Delay before call k+1 <= min(cap_ms, base_ms*2^(k-1)); sleep/rng injectable for testability.",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {"id": "r1", "kind": "requires", "text": "max_calls >= 1 and base_ms >= 0", "checked": "proof", "proof": "contract.antt"},
+    {"id": "r2", "kind": "ensures", "text": "calls_used <= max_calls and every delay_k <= cap_ms", "checked": "proof", "proof": "contract.antt"},
+    {"id": "h1", "kind": "ensures", "text": "calls_used <= max_calls (harness checks: call_bound, exception_passthrough, fuzz_invariant)", "checked": "harness"},
+    {"id": "h2", "kind": "ensures", "text": "every recorded delay <= min(cap_ms, base_ms * 2**(k-1)) (harness checks: delay_cap, delay_nonneg, fuzz_invariant)", "checked": "harness"}
+  ],
+  "envelope": {
+    "metric": "retry() overhead p50 (sleep = no-op recorder)",
+    "value": "~7.1 us per exhausted retry (3 failing calls, exception raised)",
+    "workload": "1e4 trials, fn always raising, max_calls=3, jitter=full, seeded rng, sleep recording into a list",
+    "measured_on": "archdesk, CPython 3.14.7",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "in-process; delays in milliseconds (sleep receives them as given); jitter is 'full' (uniform 0..bound) or 'none' (exact bound); any Exception raised by fn is retried",
+    "not": "thread-safe rng sharing; typed exception filtering (catches Exception, not BaseException); no async variant; delays are NOT monotone under full jitter — only their bound is"
+  },
+  "gotchas": [
+    "Full jitter reduces but does not eliminate the thundering herd across independent callers: it decorrelates retries, but two unlucky callers can still draw near-equal delays and collide; only jitter + spreading a base offset truly flattens a herd",
+    "sleep/rng injection exists for testability — real callers pass neither (then rng defaults to random.Random() and delays are unseeded); with injection, pass sleep=lambda ms: time.sleep(ms / 1000) since delays are milliseconds",
+    "delay_monotonic_exact fails under full jitter by design: uniform(0, bound) draws are unsorted; if you need monotone sleeps, use jitter='none'"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}

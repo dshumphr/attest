@@ -1,0 +1,92 @@
+# contract.antt — cite-only proof artifact for semver v0.1.0
+#
+# DECISIONS.md D6: tier 5 is *cite-only* in the PoC — the AnTT/Rattle checker
+# has not landed, so harness/run.py does not re-verify this file. Manifest
+# contract c2 cites it. Syntax follows AnTT-compatible requires/ensures
+# (spec/taxonomy.md, D5): when an Rattle checker lands, this file slots in
+# untranslated. Each law lists its discharge: the harness checks that
+# enforce it empirically today.
+
+module semver {
+  version "0.1.0"
+  target  packages/semver/impl.py    # SemVer, parse, compare, increment
+
+  # ------------------------------------------------------------------ types
+
+  type Nat    = { n : Int | n >= 0 }
+  type Char   = [0-9A-Za-z] | {-}                     # semver ident alphabet
+  # A pre-release/build dot-segment. Num carries no leading zeroes;
+  # Alpha may contain digits but must contain a Char-letter or '-'.
+  type Ident  = Num(Nat) | Alpha(Seq<Char>)
+
+  type SemVer = {
+    major : Nat, minor : Nat, patch : Nat,
+    pre   : Seq<Ident>,              # empty = release
+    build : Seq<Ident>               # comparison-irrelevant
+  }
+
+  wf(s) ::= s ~ X "." Y "." Z ["-" P] ["+" B]
+            /\ X,Y,Z ~ ( "0" | [1-9] Nat )
+            /\ P     ~ Ident ("." Ident)*
+            /\ B     ~ Ident ("." Ident)*            # build: zeroes allowed
+
+  # ---------------------------------------------------------------- ordering
+
+  # Key function: the precedence lattice as a single ordered value.
+  #   IKey(Num(n))   = <0, n,   empty>
+  #   IKey(Alpha(s)) = <1, -,   s>                   # Num < Alpha always
+  #   Key(v)         = <major, minor, patch,
+  #                    if pre empty then <2, -, empty> else <0-ish, pre..>
+  # i.e. release < any prerelease, identifiers compared by (kind, value),
+  # shorter prefix-set < longer set, build never enters the key.
+  #
+  # Lemma L1 (key is well-founded and linear).
+  #   Lexicographic extension of a linear order over a well-founded
+  #   domain is linear. Nat is linear; IKey is linear by construction
+  #   (<0,_> < <1,_> < <2,_>, then value, then length).
+  #   discharges-by: harness r3 (compare_total_order) over the 200-string
+  #   review corpus — every law checked mechanically.
+
+  contract total_order {
+    requires  wf(str(a)) /\ wf(str(b))               # c1 (harness)
+    ensures   compare(a, b) in {-1, 0, 1}
+    ensures   compare(a, a) = 0                                  # reflexive
+    ensures   compare(a, b) = - compare(b, a)                    # antisym.
+    ensures   compare(a, b) <= 0 /\ compare(b, c) <= 0
+              ==> compare(a, c) <= 0                            # transitive
+    ensures   compare(a, b) = 0
+              ==> a.major = b.major /\ a.minor = b.minor
+                  /\ a.patch = b.patch /\ a.pre = b.pre
+              /\ build(a) irrelevant                          # build ignored
+    proof     compare implements Key-comparison (L1); the lexicographic
+              extension of a linear order is a linear order, so the three
+              laws hold by construction. QED (cite-only, D6).
+  }
+
+  # ---------------------------------------------------------------- parsing
+
+  contract parse {
+    requires  s : String
+    ensures   wf(s) ==> parse(s).pre/\build round-trip: str(parse(s)) = s
+    ensures   not wf(s) ==> parse(s) raises SemVerError
+    proof     regex implements the grammar above; the alternation
+              (Num | Alpha) is parenthesised so dot-repetition scopes
+              over both branches.
+    discharge harness r1 (parse_accepts_valid, 200-string corpus),
+              r2 (parse_rejects_invalid, 25 malformations).
+  }
+
+  # -------------------------------------------------------------- increment
+
+  contract increment {
+    requires  kind in {major, minor, patch}
+    ensures   kind = major   ==> r = <a.major+1, 0,   0,   [],  []>
+    ensures   kind = minor   ==> r = <a.major, a.minor+1, 0, [], []>
+    ensures   kind = patch   ==> r = <a.major, a.minor, a.patch+1, [], []>
+    ensures   r.pre = [] /\ r.build = []             # pre/build dropped
+    ensures   not (kind in {major, minor, patch}) ==> raises SemVerError
+    proof     case analysis on kind; lower fields reset to 0 by the
+              semver 2.0.0 definition of a new release line.
+    discharge harness r6 (increment_rollover, 10 cases + 5 bad kinds).
+  }
+}

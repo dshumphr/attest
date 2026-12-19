@@ -1,0 +1,36 @@
+{
+  "name": "cursor-pagination",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "property-tested",
+  "summary": "Cursor pagination as a lazy generator. paginate(fetch, page_size, max_pages=None) drives fetch(cursor)->(items, next_cursor). On a stable source: every item yielded exactly once, in order; terminates in <= ceil(n/page_size)+1 fetches.",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {"id": "c1", "kind": "requires", "text": "page_size >= 1 and (max_pages is None or max_pages >= 0); ValueError at call time otherwise", "checked": "harness"},
+    {"id": "c2", "kind": "ensures", "text": "on a stable source, every item is yielded exactly once, in source order — no duplicates, no gaps", "checked": "harness"},
+    {"id": "c3", "kind": "ensures", "text": "terminates in <= ceil(n/page_size)+1 fetch calls; empty source costs exactly 1; iteration ends on next_cursor=None or an empty page", "checked": "harness"},
+    {"id": "c4", "kind": "ensures", "text": "max_pages=k caps fetch calls at k and yields exactly the first min(n, k*page_size) items, in order", "checked": "harness"}
+  ],
+  "envelope": {
+    "metric": "paginate 1e6 items end-to-end (in-memory list-slice fetch, fully consumed)",
+    "value": "~24 ms total; ~24 us per page (1000 pages); ~24 ns per item",
+    "workload": "1e6 items, page_size 1000, in-memory list-slice fetch; median of 7 runs, full consumption, output equality verified",
+    "measured_on": "archdesk, CPython 3.14.7, x86_64",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "cursor-driven fetch contract: fetch(cursor) -> (items, next_cursor) with next_cursor=None (or an empty page) signalling the end; single-threaded in-process use; ordering guarantee holds when the source is stable across fetches",
+    "not": "stable underlying ordering (inserts/deletes between fetches shift cursors — items skipped or duplicated at boundaries); cursor encoding or offset semantics; keyset-SQL details; concurrency; sources that never signal the end"
+  },
+  "gotchas": [
+    "Requires stable underlying ordering: an insert or delete between fetches shifts the cursor, so items are skipped or duplicated at page boundaries — the unstable_source review pins this",
+    "max_pages truncates silently: the generator just stops, with no 'more remains' signal — track lengths or the next cursor yourself if you need to know",
+    "The fetch contract must signal the end (next_cursor=None or an empty page); a source that always returns a cursor loops forever by design"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}

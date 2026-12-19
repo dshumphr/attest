@@ -1,0 +1,36 @@
+{
+  "name": "lru-ttl-cache",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "property-tested",
+  "summary": "Bounded LRU cache with lazy TTL expiry. Single-threaded, in-process, stdlib only. len(cache) <= capacity always holds; expired entries are dropped on read (lazy); put evicts the least-recently-used entry per-put; ttl_ms=0 disables expiry.",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {"id": "c1", "kind": "requires", "text": "capacity >= 1 and ttl_ms >= 0; keys hashable; clock monotonic", "checked": "harness"},
+    {"id": "c2", "kind": "ensures", "text": "len(cache) <= capacity at all times", "checked": "harness"},
+    {"id": "c3", "kind": "ensures", "text": "get(k) returns the last value put for k until k expires or is evicted", "checked": "harness"},
+    {"id": "c4", "kind": "ensures", "text": "expired key -> get returns None and the entry is deleted (lazy TTL)", "checked": "harness"}
+  ],
+  "envelope": {
+    "metric": "get / put p50 (warm)",
+    "value": "~0.28 us get, ~0.58 us put (incl. ~0.05 us timer overhead)",
+    "workload": "1e4 keys, 90/10 hit/miss, capacity 128; put churns new keys at capacity 128 (per-put eviction path)",
+    "measured_on": "archdesk, CPython 3.14.7, x86_64",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "single-threaded in-process use; hashable keys; ttl_ms=0 disables expiry; clock defaults to time.monotonic and is injectable",
+    "not": "distributed; persistence; concurrent writers; wall-clock or rollback-prone clocks"
+  },
+  "gotchas": [
+    "Lazy TTL: an expired entry stays unreadable but occupies its slot until touched (get/contains) or evicted by a later put — len() does not drop on expiry alone",
+    "The clock must be monotonic: wall-clock jumps (NTP steps, suspend) skew expiry; inject your own clock to test",
+    "Eviction happens per-put, only when a NEW key overflows capacity — there is no background sweep"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}

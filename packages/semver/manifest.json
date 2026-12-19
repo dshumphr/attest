@@ -1,0 +1,51 @@
+{
+  "name": "semver",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "contracted",
+  "summary": "Strict semver per semver.org 2.0.0: parse/compare/increment. compare is a total order with build metadata ignored (proof: contract.antt); parse is strict — X.Y.Z only, no leading zeroes; increment drops pre/build. No range support.",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {
+      "id": "c1",
+      "kind": "requires",
+      "text": "parse(s): s matches the strict semver 2.0.0 grammar X.Y.Z[-pre][+build]; numeric identifiers carry no leading zeroes",
+      "checked": "harness"
+    },
+    {
+      "id": "c2",
+      "kind": "ensures",
+      "text": "compare(a, b) in {-1, 0, 1} and is a total order (reflexive, antisymmetric, transitive; build metadata ignored) — see contract.antt",
+      "checked": "proof"
+    },
+    {
+      "id": "c3",
+      "kind": "ensures",
+      "text": "increment(v, kind): kind in {major, minor, patch}; exactly one numeric field bumps, lower fields reset, pre/build dropped",
+      "checked": "harness"
+    }
+  ],
+  "envelope": {
+    "metric": "parse p50/p99 latency",
+    "value": "p50 ~1.7 us, p99 ~2.6 us (~500k parses/s)",
+    "workload": "1e5 parses cycling the 200-string review corpus (release/prerelease/build mix); per-call perf_counter_ns timing",
+    "measured_on": "archdesk, CPython 3.14.7",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "single-threaded in-process use; canonical strict semver strings; precedence exactly per semver.org 2.0.0 section 11",
+    "not": "range/comparator queries (>=, ^, ~); loose parsing (leading zeroes, 'v' prefix); build-metadata comparison; sort-key helper"
+  },
+  "gotchas": [
+    "No range support: range/comparator queries raise NotImplementedError — review r7 is a gotcha record that must keep failing",
+    "compare ignores build metadata per spec: '1.0.0+a' == '1.0.0+b' — equal by precedence, unequal by identity",
+    "Leading zeroes are rejected, not normalized: parse('01.2.3') raises SemVerError — strictness is the point",
+    "increment drops pre/build: increment(parse('1.2.3-rc.1+b'), 'patch') is 1.2.4, not 1.2.4-rc.1+b"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}

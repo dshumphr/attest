@@ -1,0 +1,31 @@
+# contract.antt — AnTT-style contract artifact for retry-backoff v0.1.0.
+#
+# Cite-only (D6 / PoC honesty): no checker re-verifies this file yet.
+# manifest.json cites it via contracts r1/r2 with checked: "proof".
+# When a Rattle/AnTT checker lands, this artifact slots in untranslated.
+
+namespace attest.retry_backoff
+version 0.1.0
+
+# retry(fn, max_calls, base_ms, cap_ms, jitter, sleep, rng) -> A
+# calls fn up to max_calls times; a failed call k sleeps delay_k before
+# call k+1.
+
+function retry(fn: () -> A,
+               max_calls: Int,
+               base_ms: Nat,
+               cap_ms: Nat,
+               jitter: {"full", "none"},
+               sleep: Nat -> Unit,
+               rng: Random) -> A
+
+requires max_calls >= 1
+requires base_ms >= 0
+
+ensures  calls_used <= max_calls
+ensures  forall k :: 1 <= k < calls_used ==> 0 <= delay_k <= cap_ms
+
+# Note: the stronger delay bound delay_k <= min(cap_ms, base_ms * 2**(k-1))
+# is harness-checked (manifest h2) but deliberately NOT claimed here —
+# carrying the exponential term needs an ensures the current cite-only
+# artifact does not attempt to express.
