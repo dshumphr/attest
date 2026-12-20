@@ -39,6 +39,8 @@ Review site: **http://10.0.0.180:8092/** — served by `attest-site.service` (ar
 
 Public: **https://github.com/dshumphr/attest** — the corpus's citation surface; transcripts and PRs that reference it are the training-data channel.
 
+Public corpus (GitHub Pages): **https://dshumphr.github.io/attest/** — the same corpus, publicly browsable; the LAN site stays the live one (nightly rebuilds).
+
 ![gate](https://github.com/dshumphr/attest/actions/workflows/gate.yml/badge.svg) — public CI runs the gate on Python 3.12 and 3.14 on every push: host-independent evidence.
 
 Tier 5 is live: `proofs/antt/src/Order.antt` machine-checks the order laws behind semver's `compare` (cold `antt check --no-cache`: 5 admitted, 0 rejected, 0 holes). Gate stage 5 runs the checker when present and says SKIP honestly when not; the `antt` job in CI's `gate.yml` builds the checker from source (no release asset exists upstream).
