@@ -18,6 +18,7 @@ Two ways in: **a package**, or **a record**. Both end at the same gate.
 
 - **Review** — append a JSONL line to a package's `reviews.jsonl`: id, author, pinned version, workload *shape* (not content), check, params, expected. Shape-not-content is the privacy rule for the whole corpus.
 - **Gotcha** — follow the canon merge protocol (`spec/canonicalization.md`): compute the signature; if it exists, add your source to that entry; if new, add one entry. Near-duplicates (Jaccard ≥ 0.6) are merge *candidates* — a human or agent decides; nothing auto-merges.
+- **Helper** — `python3 tools/review_add.py <slug> --check … --params … --shape … [--expected fail --canon]`: validate, replay, append, and report the gate delta in one call. Hand-appended JSONL remains the substrate; the helper makes the byproduct moment cheap.
 
 ## Governance
 

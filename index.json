@@ -81,9 +81,9 @@
       "summary": "Exponential-backoff retry with full/none jitter. First success wins; last exception re-raised after max_calls. Delay before call k+1 <= min(cap_ms, base_ms*2^(k-1)); sleep/rng injectable for testability.",
       "scope_applies": "in-process; delays in milliseconds (sleep receives them as given); jitter is 'full' (uniform 0..bound) or 'none' (exact bound); any Exception raised by fn is retried",
       "envelope": "retry() overhead p50 (sleep = no-op recorder)",
-      "fresh_reviews": 8,
+      "fresh_reviews": 10,
       "stale_reviews": 0,
-      "falsification": "3/8 red on broken"
+      "falsification": "4/10 red on broken"
     },
     {
       "name": "semver",

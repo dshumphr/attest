@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `tools/review_add.py` — the review-intake tooth: validate shape, replay against the harness, append, report the gate delta; refuses a review that does not replay; `--canon` routes gotcha reviews through the canon merge protocol.
+- First reviews received through it: retry-backoff r9 (call bound) and r10 (gotcha record, canon-routed).
+
 ## v0.1.0 — 2026-12-20
 
 Launch. First tagged release: a stranger can clone, trust, use, and browse without the maintainer in the loop.

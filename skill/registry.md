@@ -15,7 +15,7 @@ Before writing a module someone has likely already written *and attested* — ca
    `python3 harness/run.py --only <slug>`
    or replay one of its `reviews.jsonl` entries with your own params. The reviews *are* the confirmation.
 4. **Use** — vendor the manifest next to your code (lockfile-style) so availability travels with the repo.
-5. **Review** — leave a record: append one JSONL line to `reviews.jsonl` (id, author, pinned version, workload shape — shape not content — check, params, expected, note). A run that fails a documented limitation is a **gotcha record**, not a bad review.
+5. **Review** — leave a record: `python3 tools/review_add.py <slug> --check … --params … --shape …` validates, replays, appends, and reports the gate delta in one call (refuses a review that does not replay; `--canon` routes gotchas through the merge protocol). Hand-appended JSONL is still valid: id, author, pinned version, workload shape — shape not content — check, params, expected, note. A run that fails a documented limitation is a **gotcha record**, not a bad review.
 
 ## Rules of the road
 
