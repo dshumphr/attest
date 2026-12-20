@@ -1,0 +1,23 @@
+name: gate
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: gate (validate manifests, replay reviews, falsification parity, conformance)
+        run: python3 harness/run.py
+      - name: vendored delta check
+        run: python3 tools/check_deltas.py
+      - name: dedupe report
+        run: python3 tools/dedupe_canon.py
+      - name: site build
+        run: python3 tools/build_site.py

@@ -38,3 +38,5 @@ Approved PoC: **8 seed packages** (`semver`, `lru-ttl-cache`, `retry-backoff`, `
 Review site: **http://10.0.0.180:8092/** — served by `attest-site.service` (archdesk, :8092); regenerate with `python3 tools/build_site.py`. The moat is browsable at [`/corpus.html`](http://10.0.0.180:8092/corpus.html): adoption history (`feeds/corpus.jsonl`, snapshotted nightly by `tools/corpus.py`), the canon gotcha index, and every review across packages.
 
 Public: **https://github.com/dshumphr/attest** — the corpus's citation surface; transcripts and PRs that reference it are the training-data channel.
+
+![gate](https://github.com/dshumphr/attest/actions/workflows/gate.yml/badge.svg) — public CI runs the gate on Python 3.12 and 3.14 on every push: host-independent evidence.
