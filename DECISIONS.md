@@ -16,3 +16,5 @@ Tracking rule: **taste budget goes to irreversible decisions**; everything rever
 | D10 | Workload sketches: shape, not content | Reversible (format rule) | **stamped** | Privacy: the review corpus carries no user data |
 
 > Stamped 2026-12-19 by danh (plan approval). Reversible rows stay reversible; re-stamp at format boundaries only.
+
+> 2026-12-20 update: D6's build trigger partially fired. The AnTT toolkit is usable (vendored skill, source build, CI job), so semver now carries contract **c4** — the order laws machine-checked in `proofs/antt/src/Order.antt` — while c2 (the implementation-level total-order claim) stays cite-only per D6. Tier stays `contracted`: the proof is of the model, not of the Python.
