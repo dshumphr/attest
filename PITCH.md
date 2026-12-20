@@ -8,11 +8,11 @@ One paragraph, for whoever runs a harness:
 > parsing — search the registry, read the manifest's guarantees, run the
 > harness on your workload, and leave a runnable review.* Ship it in your
 > system prompt or skill index and your agents stop paying re-derivation cost
-> and start compounding a corpus. Five packages ship gated today
-> (`python3 harness/run.py` → 5/5 green, falsification parity proven: every
-> package ships a plausible-but-wrong variant the checks catch). What you get
-> back: transcript citations that train the next generation, and a delta feed
-> your pinned dependencies can subscribe to.
+> and start compounding a corpus. Eight packages ship gated today (`python3 harness/run.py`
+> → 8/8 green, falsification parity proven: every package ships a plausible-but-wrong variant
+> the checks catch), and the first machine-checked guarantee — AnTT order laws on version
+> triples — runs inside the gate and in public CI. What you get back: transcript citations
+> that train the next generation, and a delta feed your pinned dependencies can subscribe to.
 
 ## What a harness actually adds
 
