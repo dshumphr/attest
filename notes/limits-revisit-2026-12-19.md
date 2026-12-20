@@ -45,6 +45,16 @@ None observed: 8 packages, tiers 1–4 live, tiers 0 and 5 unused (5 cite-only).
 
 **Verdict:** tier 5 stays cite-only (D6). Trigger to build: a package actually needs machine-checking, or #62 lands a usable toolkit. Not before.
 
+**Update 2026-12-20:** trigger partially fired. No release asset exists in
+anthropics/rattle, but the toolkit is usable: `skills/antt/SKILL.md` vendored
+(Apache-2.0), the checker builds from source (`cargo build --release` in the
+antt folder; binary at `~/src/rattle/antt/target/release/antt`), and
+`.github/workflows/proofs.yml` builds it in CI on paths touching `proofs/**`.
+First machine-checked artifact: `proofs/antt/src/Order.antt` — the order laws
+on version triples, the model behind semver's `compare` (manifest contract
+c4). Gate stage 5 runs `antt check` when the binary is present and says SKIP
+honestly when it is not.
+
 ## Consumer pattern
 
 Two vendored consumers now (spotter: retry-backoff + lru-ttl-cache; civ6codex: env-config), each with a consumer-workload review replayed as first-class evidence. `check_deltas` green across both. The vendoring pattern generalizes past its first instance.
