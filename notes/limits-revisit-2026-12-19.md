@@ -49,7 +49,7 @@ None observed: 8 packages, tiers 1–4 live, tiers 0 and 5 unused (5 cite-only).
 anthropics/rattle, but the toolkit is usable: `skills/antt/SKILL.md` vendored
 (Apache-2.0), the checker builds from source (`cargo build --release` in the
 antt folder; binary at `~/src/rattle/antt/target/release/antt`), and
-`.github/workflows/proofs.yml` builds it in CI on paths touching `proofs/**`.
+the `antt` job in the `gate` workflow builds it in CI (a separate `proofs.yml` registration proved unrepairable — stale trigger set, zero jobs on every push; folded into the proven-alive gate registration instead).
 First machine-checked artifact: `proofs/antt/src/Order.antt` — the order laws
 on version triples, the model behind semver's `compare` (manifest contract
 c4). Gate stage 5 runs `antt check` when the binary is present and says SKIP

@@ -20,4 +20,4 @@
 - Push channel for pinned dependents: `feeds/delta.jsonl` (guarantee changes, drift, gotchas).
 - Contrast demo (re-derivation vs registry): `demos/contrast-lru.md`.
 - Decision log — what needs human taste: `DECISIONS.md`.
-- Proofs: `proofs/antt/` — order laws on version triples, machine-checked by AnTT (gate stage 5; CI `proofs.yml` builds the checker). AnTT skill vendored at `skills/antt/SKILL.md`.
+- Proofs: `proofs/antt/` — order laws on version triples, machine-checked by AnTT (gate stage 5; the `antt` job in CI's `gate.yml` builds the checker). AnTT skill vendored at `skills/antt/SKILL.md`.
