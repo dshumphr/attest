@@ -1,0 +1,39 @@
+{
+  "name": "env-config",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "tested",
+  "summary": "Typed env-var config parsing: parse_env(spec, env) coerces string values to str/int/float/bool/path by declared type. Result keys == spec keys; defaults coerce through the type; 'required' keys enforced; every ConfigError names the key. Bool uses a truth corpus, not bool(str).",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {"id": "c1", "kind": "requires", "text": "spec maps key -> (type, default) with type in {str, int, float, bool, path} (path is str-backed); env values are strings; default is a scalar or the sentinel 'required'", "checked": "harness"},
+    {"id": "c2", "kind": "ensures", "text": "result keys == spec keys; every value carries its declared type; a missing key resolves to the default coerced through the type", "checked": "harness"},
+    {"id": "c3", "kind": "ensures", "text": "every ConfigError message names the offending key, plus the value for coercion failures", "checked": "harness"},
+    {"id": "c4", "kind": "ensures", "text": "env keys not in the spec are ignored (strict=False) or raise ConfigError naming the key (strict=True)", "checked": "harness"}
+  ],
+  "envelope": {
+    "metric": "parse_env p50 (50-variable spec)",
+    "value": "p50 ~10 us, p99 ~15 us",
+    "workload": "50-key spec (mixed str/path/int/float/bool), all 50 keys set in env; 2e3 timed calls over 5 warmed reps, perf_counter_ns, per-rep medians 9.6-10.0 us",
+    "measured_on": "archdesk, CPython 3.14.7",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "single-process startup config from string env vars; str/int/float/bool/path types; lenient or strict unknown-key modes; defaults coerced through the declared type",
+    "not": "$VAR interpolation; unit suffixes (10MB, 5s); structured values (JSON, lists); post-startup reloads; non-string env sources; secret redaction"
+  },
+  "gotchas": [
+    "Bool is the classic trap: env values are strings and bool('false') is True — parse_env uses a truth corpus (true/1/yes/on vs false/0/no/off, case-insensitive); anything else raises ConfigError",
+    "Empty string is a value, not missing: K='' coerces '' (and raises for int/bool) — a default never kicks in for a key that is present",
+    "No $VAR interpolation: '$HOME/.config' stays literal — apply os.path.expandvars (or your own expansion) at the call site if you need it",
+    "No unit-suffix parsing: '10MB' and '5s' raise ConfigError — scale by the unit at the call site",
+    "Whitespace handling differs by type: int/float/bool tolerate surrounding whitespace (Python's own semantics); str and path keep values byte-exact",
+    "strict=True over the default os.environ raises on the first variable the spec does not name — PATH, HOME and friends all count; pass a filtered env dict instead"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}

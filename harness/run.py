@@ -6,6 +6,9 @@ Green means:
   2. every fresh review replays to its recorded `expected` result,
   3. every package's impl_broken.py fails >= 1 check the real impl passes
      (falsification parity — spec/taxonomy.md rule 2).
+  4. conformance: checks are deterministic (double-run) and covered — no
+     orphan checks; every package carries a gotcha signal (expected-fail
+     review or manifest gotchas).
 
 Also regenerates index.json (stage-one search surface, spec/discovery.md).
 Stdlib only (D9). Usage:
@@ -137,6 +140,13 @@ def run_package(pkgdir: Path) -> tuple[bool, list[str], dict]:
                     actual = "pass"
                 except Exception:
                     actual = "fail"
+                try:
+                    checks[chk](impl, r.get("params"))
+                    again = "pass"
+                except Exception:
+                    again = "fail"
+                if is_fresh and again != actual:
+                    errs.append(f"review {rid}: non-deterministic check {chk!r}")
                 if is_fresh:
                     fresh += 1
                     if actual != r["expected"]:
@@ -158,6 +168,12 @@ def run_package(pkgdir: Path) -> tuple[bool, list[str], dict]:
                 else:
                     stale += 1
                     lines.append(f"  stale review {rid} (pinned {pinned}, now {m.get('version')}): replays as {actual} — reported, not gated")
+            reviewed = {r.get("check") for r in reviews}
+            orphans = sorted(set(checks) - {c for c in reviewed if c})
+            if orphans:
+                errs.append(f"orphan checks with no review: {', '.join(orphans)}")
+            if not any(r.get("expected") == "fail" for r in reviews) and not m.get("gotchas"):
+                errs.append("no gotcha signal: no expected-fail review and no manifest gotchas")
             entry["fresh_reviews"], entry["stale_reviews"] = fresh, stale
             if reviews and fresh == 0:
                 errs.append("no fresh reviews (all pinned to older versions)")

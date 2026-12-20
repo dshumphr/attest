@@ -1,0 +1,36 @@
+{
+  "name": "rate-limiter",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "property-tested",
+  "summary": "Token-bucket rate limiter with lazy refill from an injectable monotonic clock. Single-threaded, stdlib only. Tokens stay in [0, burst]; allow() never returns True when cost > burst; refill is exact: tokens == min(burst, prev + rate*elapsed).",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {"id": "c1", "kind": "requires", "text": "rate_per_s >= 0 and burst >= 0 (ValueError otherwise); clock monotonic (default time.monotonic), readings in seconds", "checked": "harness"},
+    {"id": "c2", "kind": "ensures", "text": "tokens are in [0, burst] at all times; refill clamps to burst", "checked": "harness"},
+    {"id": "c3", "kind": "ensures", "text": "allow(cost) is True iff cost <= burst and tokens >= cost; a True consumes exactly cost", "checked": "harness"},
+    {"id": "c4", "kind": "ensures", "text": "lazy refill is exact: after elapsed seconds of idle, tokens == min(burst, prev + rate*elapsed); no background threads", "checked": "harness"}
+  ],
+  "envelope": {
+    "metric": "allow() p50 (warm)",
+    "value": "~0.43 us refused path, ~0.49 us allowed path (incl. ~0.05 us timer overhead)",
+    "workload": "1e6 warm allow() calls against rate 1e4/s, burst 1000, real time.monotonic clock; refused path dominates (~0.7% allowed)",
+    "measured_on": "archdesk, CPython 3.14.7, x86_64",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "single-threaded in-process use; rate_per_s >= 0 (0 means burst-only); injectable monotonic clock defaulting to time.monotonic; costs may be fractional",
+    "not": "distributed; concurrent writers; wall-clock or rollback-prone clocks; per-key sharding; sliding-window semantics"
+  },
+  "gotchas": [
+    "Burst is short-term credit, not throughput: a bucket refilled to burst admits burst units at once, but long-run allowance averages rate_per_s per second — do not budget by burst size",
+    "The clock must be monotonic: wall-clock jumps skew the refill (NTP steps, suspend); backward jumps are ignored (elapsed clamped to 0) but forward jumps credit tokens you never earned",
+    "Float drift: tokens accumulate as rate*dt products, so near-equality boundary comparisons (tokens >= cost) can flip at the epsilon level over millions of refills — conservation is exact in structure, not bit-exact in value"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}

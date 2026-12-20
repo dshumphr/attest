@@ -38,3 +38,16 @@ Kinds: `contract`, `envelope`, `scope`, `tier`, `review-flip`, `gotcha`. Trigger
 | Harness defaults | one major harness ships the skill in its system prompt | instant |
 
 Discovery must be free until model memory takes over: a session that has to *pay* to find the registry re-derives instead.
+
+## Ranking v1 (formalized stage-two tie-breakers)
+
+Lexicographic, not weighted-sum — boring beats clever when the inputs are evidence:
+
+1. **In scope:** `scope_sim(query, pkg) > 0` gates candidacy — Jaccard > 0 between query tokens and the tokens of `scope.applies` + `envelope.workload`. Out-of-scope packages are scope answers first, ranked candidates never.
+2. **Strongest guarantee:** `tier_rank` desc (ladder position, spec/taxonomy.md).
+3. **Freshest evidence:** most recent replay that matched `expected`, recency desc.
+4. **Most confirmed:** fresh-review count desc; then lowest `stale_share` (stale ÷ all reviews = maintenance-cost proxy).
+
+**Goodhart audit (P5):** every input is replay results, review counts, or manifest text — no votes, no stars, no popularity. Re-audit once adoption data exists; a saturating input gets replaced with an evidence-only proxy, never reweighted into vibes.
+
+Worked example: query "cache with ttl, single-threaded" → `lru-ttl-cache` passes the scope gate; a tier-5 `proved` limiter fails it (no cache/ttl tokens in its scope or envelope) — scope answers before tier arbitrates.

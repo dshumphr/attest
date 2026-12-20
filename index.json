@@ -26,6 +26,30 @@
       "falsification": "5/8 red on broken"
     },
     {
+      "name": "env-config",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "tested",
+      "summary": "Typed env-var config parsing: parse_env(spec, env) coerces string values to str/int/float/bool/path by declared type. Result keys == spec keys; defaults coerce through the type; 'required' keys enforced; every ConfigError names the key. Bool uses a truth corpus, not bool(str).",
+      "scope_applies": "single-process startup config from string env vars; str/int/float/bool/path types; lenient or strict unknown-key modes; defaults coerced through the declared type",
+      "envelope": "parse_env p50 (50-variable spec)",
+      "fresh_reviews": 8,
+      "stale_reviews": 0,
+      "falsification": "4/8 red on broken"
+    },
+    {
+      "name": "error-aggregation",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "property-tested",
+      "summary": "Aggregate a stream of exceptions into groups. Groups by type(exc) by default, or any callable grouper; each group keeps a count, first-seen position, and the first instance raised. to_report(): '<N> \u00d7 <Key>: <message>' lines in first-seen order.",
+      "scope_applies": "in-process, single-pass aggregation of any iterable of exceptions (list, generator, event feed); grouping by type by default or by any callable returning a hashable key; report rendering is deterministic text",
+      "envelope": "aggregate() over 1e5 pre-raised exceptions (median of 7 runs)",
+      "fresh_reviews": 7,
+      "stale_reviews": 0,
+      "falsification": "6/7 red on broken"
+    },
+    {
       "name": "lru-ttl-cache",
       "version": "0.1.0",
       "guarantee_version": 1,
@@ -38,6 +62,18 @@
       "falsification": "2/6 red on broken"
     },
     {
+      "name": "rate-limiter",
+      "version": "0.1.0",
+      "guarantee_version": 1,
+      "tier": "property-tested",
+      "summary": "Token-bucket rate limiter with lazy refill from an injectable monotonic clock. Single-threaded, stdlib only. Tokens stay in [0, burst]; allow() never returns True when cost > burst; refill is exact: tokens == min(burst, prev + rate*elapsed).",
+      "scope_applies": "single-threaded in-process use; rate_per_s >= 0 (0 means burst-only); injectable monotonic clock defaulting to time.monotonic; costs may be fractional",
+      "envelope": "allow() p50 (warm)",
+      "fresh_reviews": 6,
+      "stale_reviews": 0,
+      "falsification": "4/6 red on broken"
+    },
+    {
       "name": "retry-backoff",
       "version": "0.1.0",
       "guarantee_version": 1,
@@ -45,9 +81,9 @@
       "summary": "Exponential-backoff retry with full/none jitter. First success wins; last exception re-raised after max_calls. Delay before call k+1 <= min(cap_ms, base_ms*2^(k-1)); sleep/rng injectable for testability.",
       "scope_applies": "in-process; delays in milliseconds (sleep receives them as given); jitter is 'full' (uniform 0..bound) or 'none' (exact bound); any Exception raised by fn is retried",
       "envelope": "retry() overhead p50 (sleep = no-op recorder)",
-      "fresh_reviews": 7,
+      "fresh_reviews": 8,
       "stale_reviews": 0,
-      "falsification": "3/7 red on broken"
+      "falsification": "3/8 red on broken"
     },
     {
       "name": "semver",

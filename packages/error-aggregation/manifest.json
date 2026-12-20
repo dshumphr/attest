@@ -1,0 +1,36 @@
+{
+  "name": "error-aggregation",
+  "version": "0.1.0",
+  "guarantee_version": 1,
+  "tier": "property-tested",
+  "summary": "Aggregate a stream of exceptions into groups. Groups by type(exc) by default, or any callable grouper; each group keeps a count, first-seen position, and the first instance raised. to_report(): '<N> \u00d7 <Key>: <message>' lines in first-seen order.",
+  "language": "python",
+  "entry": "impl.py",
+  "contracts": [
+    {"id": "e1", "kind": "requires", "text": "errors is an iterable of exceptions; grouper (when given) is a callable exc -> hashable key, else the key is type(exc)", "checked": "harness"},
+    {"id": "e2", "kind": "ensures", "text": "every error is counted exactly once: group keys unique, per-key counts exact, sum(count) == total == len(stream) (completeness_one_group_each, seeded_fuzz)", "checked": "harness"},
+    {"id": "e3", "kind": "ensures", "text": "groups appear in first-seen order with correct first_seen positions; group.exc is the first instance raised for its key, by identity (first_seen_order, first_instance_retained)", "checked": "harness"},
+    {"id": "e4", "kind": "ensures", "text": "to_report() emits exactly one '<N> \u00d7 <Key>: <first message>' line per group in first-seen order; empty stream -> empty report, no crash (custom_grouper, empty_stream, seeded_fuzz)", "checked": "harness"}
+  ],
+  "envelope": {
+    "metric": "aggregate() over 1e5 pre-raised exceptions (median of 7 runs)",
+    "value": "~11.0 ms p50 (~110 ns per error); ~265 ms if the stream is built in the same measurement (raising + catching 1e5 exceptions dominates)",
+    "workload": "1e5 exception instances over 6 types, each raised and caught once so it carries a real traceback; aggregate() over the same list 7 times, median taken",
+    "measured_on": "archdesk, CPython 3.14.7, x86_64",
+    "date": "2026-12-19"
+  },
+  "scope": {
+    "applies": "in-process, single-pass aggregation of any iterable of exceptions (list, generator, event feed); grouping by type by default or by any callable returning a hashable key; report rendering is deterministic text",
+    "not": "per-group traceback history (only the first instance is kept); thread-safe accumulation (from_stream consumes the iterable once, eagerly); exception hierarchies (a subclass is its own group unless the grouper says otherwise); report localization/format beyond '<N> \u00d7 <Key>: <message>' lines"
+  },
+  "gotchas": [
+    "Only the FIRST instance per group keeps a reachable traceback: later instances are counted and dropped, so group.exc.__traceback__ is the sole survivor — review r7 (trace_retention_all) is an expected-fail pinning this; collect tracebacks yourself if you need all of them",
+    "The default grouping key is type(exc), NOT the message: every ValueError collapses into one group however different the messages are; pass grouper=lambda e: str(e) (or (type, message)) when messages must separate",
+    "Group and report order is first-seen, not alphabetical and not by count — the report follows the stream; sort the report yourself for presentation"
+  ],
+  "harness": "harness.py",
+  "reviews": "reviews.jsonl",
+  "announced": "2026-12-19",
+  "maintainer": "danh+omp",
+  "license": "MIT"
+}
