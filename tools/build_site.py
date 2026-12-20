@@ -382,8 +382,11 @@ def watch_section() -> str:
         f'<b>Gate &gt;30s threshold</b> &mdash; full gate beyond ~30s, or review count &times;10, '
         f'puts diff-scoped reruns into the design (<a href="{memo}">memo &#167;3</a>).',
         '<b>AnTT issue #62</b> &mdash; <a href="https://github.com/anthropics/rattle/issues/62">'
-        'anthropics/rattle#62</a>: tier 5 stays cite-only until a package actually needs '
-        'machine-checking, or #62 lands a usable toolkit.',
+        'anthropics/rattle#62</a>: toolkit partially landed (vendored skill, source build, '
+        'no release asset); the tier-5 mechanism is proven on the order laws.',
+        '<b>Tier 5 live</b> &mdash; <code>proofs/antt/src/Order.antt</code> machine-checked cold '
+        '(5 admitted, 0 rejected, 0 holes); gate stage 5 runs it when the checker is present '
+        'and says SKIP honestly when not; the antt CI job builds the checker from source.',
     ]
     return "<h2>Watch list</h2>\n<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 

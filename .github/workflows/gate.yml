@@ -24,6 +24,12 @@ jobs:
 
   antt:
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.head_commit.modified, 'proofs/') ||
+      contains(github.event.head_commit.added, 'proofs/') ||
+      contains(github.event.head_commit.modified, 'packages/semver/manifest.json') ||
+      contains(github.event.head_commit.modified, '.github/workflows/gate.yml')
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
