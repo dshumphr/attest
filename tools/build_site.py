@@ -3,7 +3,9 @@
 
 Renders every repo file (markdown subset -> HTML; code/data -> <pre> pages)
 into site/, with a nav tree, a home page carrying the charter, live gate
-output, and the package table from index.json. Stdlib only.
+output, the package table from index.json, and a corpus dashboard
+(site/corpus.html: adoption telemetry, gotcha index, review browser, watch
+list). Stdlib only.
 
 Usage: python3 tools/build_site.py   (then serve site/ on :8092)
 """
@@ -42,7 +44,13 @@ blockquote { border-left:3px solid var(--border); margin:10px 0; padding:2px 14p
 hr { border:none; border-top:1px solid var(--border); margin:18px 0; }
 .meta { color:var(--muted); font-size:13px; }
 .gate-ok { color:#1a7f37; font-weight:700; } .gate-bad { color:#b42318; font-weight:700; }
-"""
+.chip { display:inline-block; border:1px solid var(--border); background:var(--code); border-radius:10px; padding:0 8px; font-size:12px; margin:2px 3px 2px 0; text-decoration:none; color:var(--fg); }
+a.chip:hover { border-color:var(--accent); color:var(--accent); }
+.gotcha { margin:10px 0; padding:8px 12px; border:1px solid var(--border); border-radius:6px; }
+.bar { display:block; height:10px; background:var(--code); border-radius:3px; }
+.bar > span { display:block; height:100%; border-radius:3px; }
+tr.efail td:first-child { border-left:3px solid #b42318; }
+ """
 
 
 # ---------- markdown subset ----------
@@ -191,7 +199,8 @@ def build_nav(files: list[Path]) -> str:
     groups: dict[str, list[Path]] = {}
     for rel in files:
         groups.setdefault(rel.parts[0] if len(rel.parts) > 1 else ".", []).append(rel)
-    nav = ['<a class="home" href="index.html">&#9650; attest</a>']
+    nav = ['<a class="home" href="index.html">&#9650; attest</a>',
+           '<a href="corpus.html">corpus dashboard</a>']
     for g in sorted(groups, key=lambda k: (k == ".", k)):
         label = "repository root" if g == "." else g
         nav.append(f'<div class="dir">{html.escape(label)}</div>')
@@ -206,6 +215,192 @@ def build_nav(files: list[Path]) -> str:
 def text_page(rel: Path) -> str:
     body = html.escape((ROOT / rel).read_text(errors="replace"))
     return f"<h1>{html.escape(rel.as_posix())}</h1>\n<pre><code>{body}</code></pre>"
+
+
+# ---------- corpus dashboard ----------
+
+TIER_ORDER = ["REVIEWED", "CONFIRMED", "MENTION", "RE-DERIVE"]
+TIER_COLORS = {"REVIEWED": "#0b5fa5", "CONFIRMED": "#1a7f37",
+               "MENTION": "#9a6700", "RE-DERIVE": "#6639ba", "other": "#6e7781"}
+
+
+def jsonl(path: Path) -> list[dict]:
+    """One JSON object per line; absent file, bad lines, non-objects skipped."""
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            rows.append(obj)
+    return rows
+
+
+def id_key(s: str) -> list:
+    """Natural sort key so r2 precedes r10; tuple shape never mixes types."""
+    return [(0, int(t), "") if t.isdigit() else (1, 0, t.lower())
+            for t in re.split(r"(\d+)", s)]
+
+
+def _num(v) -> int | float:
+    return v if isinstance(v, (int, float)) else 0
+
+
+def adoption_section(snapshots: list[dict]) -> str:
+    out = ["<h2>Adoption over time</h2>"]
+    if not snapshots:
+        out.append('<p class="meta">No adoption snapshots yet — <code>feeds/corpus.jsonl</code> '
+                   "is not present. The producer writes one snapshot per run; this page fills in "
+                   "on the next site rebuild.</p>")
+        return "\n".join(out)
+    snaps = sorted(snapshots, key=lambda s: str(s.get("date", "")), reverse=True)
+    heads = ["date"] + TIER_ORDER + ["other", "gotchas", "reviews", "packages"]
+    t = ['<table><thead><tr>' + "".join(f"<th>{h}</th>" for h in heads)
+         + "</tr></thead><tbody>"]
+    series = {c: [] for c in TIER_ORDER + ["other"]}
+    for s in snaps:
+        tiers = s.get("tiers") if isinstance(s.get("tiers"), dict) else {}
+        cells = [html.escape(str(s.get("date", "?")))]
+        for k in TIER_ORDER:
+            v = tiers.get(k)
+            cells.append(html.escape(str(v)) if v is not None else "&ndash;")
+            series[k].append(_num(v))
+        other = sum(_num(v) for k, v in tiers.items() if k not in TIER_ORDER)
+        series["other"].append(other)
+        cells.append(str(other))
+        for k in ("gotchas", "reviews", "packages"):
+            v = s.get(k)
+            cells.append(html.escape(str(v)) if v is not None else "&ndash;")
+        t.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
+    t.append("</tbody></table>")
+    out.append("".join(t))
+    if len(snaps) > 1:
+        b = ['<p class="meta">Tier bars — each bar is its share of the largest count seen for that tier:</p>',
+             '<table><thead><tr><th>date</th><th>tier</th><th>count</th><th>share</th>'
+             "</tr></thead><tbody>"]
+        for s in snaps:
+            date = html.escape(str(s.get("date", "?")))
+            tiers = s.get("tiers") if isinstance(s.get("tiers"), dict) else {}
+            for k in TIER_ORDER + ["other"]:
+                n = (sum(_num(v) for kk, v in tiers.items() if kk not in TIER_ORDER)
+                     if k == "other" else _num(tiers.get(k)))
+                mx = max(series[k])
+                pct = max(100.0 * n / mx, 2.0) if (mx and n > 0) else 0.0
+                bar = (f'<span class="bar"><span style="width:{pct:.1f}%;'
+                       f'background:{TIER_COLORS[k]}"></span></span>')
+                b.append(f"<tr><td>{date}</td><td>{html.escape(k)}</td>"
+                         f"<td>{n}</td><td>{bar}</td></tr>")
+        b.append("</tbody></table>")
+        out.append("".join(b))
+    return "\n".join(out)
+
+
+def gotcha_section(gotchas: list[dict], pkg_readmes: dict) -> str:
+    out = ["<h2>Gotcha index</h2>",
+           f'<p class="meta">{len(gotchas)} canon entries from <code>canon/gotchas.jsonl</code> '
+           "— package sources link to the package README.</p>"]
+    if not gotchas:
+        out.append('<p class="meta">No canon gotchas yet.</p>')
+        return "\n".join(out)
+    for g in sorted(gotchas, key=lambda g: str(g.get("sig", ""))):
+        chips = []
+        for src in g.get("sources") or []:
+            src = str(src)
+            if src in pkg_readmes:
+                chips.append(f'<a class="chip" href="{pkg_readmes[src]}">{html.escape(src)}</a>')
+            else:
+                chips.append(f'<span class="chip">{html.escape(src)}</span>')
+        text = html.escape(str(g.get("text") or g.get("sig") or "?"))
+        out.append(f'<div class="gotcha">{text}<br><span class="meta">sources: </span>'
+                   + "".join(chips) + "</div>")
+    return "\n".join(out)
+
+
+def review_section(pkg_readmes: dict) -> str:
+    out = ["<h2>Review browser</h2>",
+           '<p class="meta">Every <code>reviews.jsonl</code> entry, per package. '
+           'A red left edge marks an expected-fail (gotcha) review.</p>']
+    pkgs_dir = ROOT / "packages"
+    slugs = sorted(p.name for p in pkgs_dir.iterdir() if p.is_dir()) if pkgs_dir.is_dir() else []
+    for slug in slugs:
+        mpath = pkgs_dir / slug / "manifest.json"
+        man = {}
+        if mpath.is_file():
+            try:
+                man = json.loads(mpath.read_text(errors="replace"))
+            except json.JSONDecodeError:
+                man = {}
+        name = html.escape(str(man.get("name", slug)))
+        if slug in pkg_readmes:
+            name = f'<a href="{pkg_readmes[slug]}">{name}</a>'
+        out.append(f'<h3>{name} <span class="meta">tier: {html.escape(str(man.get("tier", "?")))}</span></h3>')
+        reviews = jsonl(pkgs_dir / slug / "reviews.jsonl")
+        if not reviews:
+            out.append('<p class="meta">No reviews yet.</p>')
+            continue
+        rows = ['<table><thead><tr><th>id</th><th>author</th><th>check</th><th>expected</th>'
+                "<th>workload shape</th><th>note</th></tr></thead><tbody>"]
+        for r in sorted(reviews, key=lambda r: id_key(str(r.get("id", "")))):
+            expected = str(r.get("expected", ""))
+            ecell = (f'<td class="gate-bad">{html.escape(expected)}</td>' if expected == "fail"
+                     else f"<td>{html.escape(expected)}</td>")
+            wl = r.get("workload") if isinstance(r.get("workload"), dict) else {}
+            shape = html.escape(str(wl.get("shape", "")))
+            if wl.get("note"):
+                shape += f'<br><span class="meta">{html.escape(str(wl["note"]))}</span>'
+            cls = ' class="efail"' if expected == "fail" else ""
+            rows.append(
+                f"<tr{cls}>"
+                f"<td>{html.escape(str(r.get('id', '')))}</td>"
+                f"<td>{html.escape(str(r.get('author', '')))}</td>"
+                f"<td><code>{html.escape(str(r.get('check', '')))}</code></td>"
+                + ecell +
+                f"<td>{shape}</td>"
+                f"<td>{html.escape(str(r.get('note', '')))}</td>"
+                "</tr>")
+        rows.append("</tbody></table>")
+        out.append("".join(rows))
+    return "\n".join(out)
+
+
+def watch_section() -> str:
+    memo = page_url(Path("notes/limits-revisit-2026-12-19.md"))
+    items = [
+        f'Full memo: <a href="{memo}">limits revisit &mdash; 2026-12-19 (P5)</a> &mdash; verdict per limit: HOLDING / WATCH / BREACH.',
+        f'<b>277/280 summary test</b> &mdash; env-config\u2019s summary sits at 277 of 280 characters; '
+        f'the next manifest edit is the first real test of the budget as adoption criterion '
+        f'(<a href="{memo}">memo &#167;7</a>).',
+        f'<b>Within-canon dup threshold</b> &mdash; two consecutive within-canon exact-dup groups = '
+        f'the dedupe layer is paying for itself; until then it is insurance and stays cheap '
+        f'(<a href="{memo}">memo &#167;4</a>).',
+        f'<b>Gate &gt;30s threshold</b> &mdash; full gate beyond ~30s, or review count &times;10, '
+        f'puts diff-scoped reruns into the design (<a href="{memo}">memo &#167;3</a>).',
+        '<b>AnTT issue #62</b> &mdash; <a href="https://github.com/anthropics/rattle/issues/62">'
+        'anthropics/rattle#62</a>: tier 5 stays cite-only until a package actually needs '
+        'machine-checking, or #62 lands a usable toolkit.',
+    ]
+    return "<h2>Watch list</h2>\n<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
+
+
+def corpus_page(files: list[Path]) -> str:
+    pkg_readmes = {rel.parts[1]: page_url(rel) for rel in files
+                   if len(rel.parts) == 3 and rel.parts[0] == "packages" and rel.name == "README.md"}
+    body = [
+        "<h1>Corpus dashboard</h1>",
+        '<p class="meta">The moat, made visible: adoption telemetry, the canon gotcha index, '
+        "every review, and the limits watch list. Regenerate: <code>python3 tools/build_site.py</code>.</p>",
+        adoption_section(jsonl(ROOT / "feeds" / "corpus.jsonl")),
+        gotcha_section(jsonl(ROOT / "canon" / "gotchas.jsonl"), pkg_readmes),
+        review_section(pkg_readmes),
+        watch_section(),
+    ]
+    return "\n".join(body)
 
 
 def main() -> int:
@@ -260,7 +455,10 @@ def main() -> int:
     ]
     (OUT / "index.html").write_text(shell("attest — review site", nav, "\n".join(home)))
 
-    print(f"site: {len(files) + 1} pages ({n_md} markdown) -> {OUT.relative_to(ROOT)}/")
+    # corpus dashboard
+    (OUT / "corpus.html").write_text(shell("attest — corpus dashboard", nav, corpus_page(files)))
+
+    print(f"site: {len(files) + 2} pages ({n_md} markdown) -> {OUT.relative_to(ROOT)}/")
     return 0
 
 

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-19",
+  "generated": "2026-12-20",
   "packages": [
     {
       "name": "cursor-pagination",
@@ -9,9 +9,9 @@
       "summary": "Cursor pagination as a lazy generator. paginate(fetch, page_size, max_pages=None) drives fetch(cursor)->(items, next_cursor). On a stable source: every item yielded exactly once, in order; terminates in <= ceil(n/page_size)+1 fetches.",
       "scope_applies": "cursor-driven fetch contract: fetch(cursor) -> (items, next_cursor) with next_cursor=None (or an empty page) signalling the end; single-threaded in-process use; ordering guarantee holds when the source is stable across fetches",
       "envelope": "paginate 1e6 items end-to-end (in-memory list-slice fetch, fully consumed)",
-      "fresh_reviews": 7,
+      "fresh_reviews": 8,
       "stale_reviews": 0,
-      "falsification": "5/7 red on broken"
+      "falsification": "6/8 red on broken"
     },
     {
       "name": "date-duration-parse",
@@ -57,9 +57,9 @@
       "summary": "Bounded LRU cache with lazy TTL expiry. Single-threaded, in-process, stdlib only. len(cache) <= capacity always holds; expired entries are dropped on read (lazy); put evicts the least-recently-used entry per-put; ttl_ms=0 disables expiry.",
       "scope_applies": "single-threaded in-process use; hashable keys; ttl_ms=0 disables expiry; clock defaults to time.monotonic and is injectable",
       "envelope": "get / put p50 (warm)",
-      "fresh_reviews": 6,
+      "fresh_reviews": 7,
       "stale_reviews": 0,
-      "falsification": "2/6 red on broken"
+      "falsification": "2/7 red on broken"
     },
     {
       "name": "rate-limiter",

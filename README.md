@@ -33,8 +33,8 @@ Green means: every manifest validates against `spec/manifest.md`, every fresh re
 
 ## Status
 
-Approved PoC: **8 seed packages** (`semver`, `lru-ttl-cache`, `retry-backoff`, `cursor-pagination`, `date-duration-parse`, `rate-limiter`, `env-config`, `error-aggregation`), **57 fresh reviews**, gate **8/8 green** — falsification parity *and* conformance (deterministic double-run, no orphan checks, gotcha signal per package) enforced by the gate. Ledger D1–D10 stamped 2026-12-19. Corpus layer live: `canon/gotchas.jsonl` + `tools/dedupe_canon.py`; vendored-consumer drift check (`tools/check_deltas.py`, first consumer: spotter); nightly gate+rebuild timer; five contrast demos; adoption baseline: 3/3 registry-use sessions.
+Approved PoC: **8 seed packages** (`semver`, `lru-ttl-cache`, `retry-backoff`, `cursor-pagination`, `date-duration-parse`, `rate-limiter`, `env-config`, `error-aggregation`), **60 fresh reviews**, gate **8/8 green** — falsification parity *and* conformance (deterministic double-run, orphan-check coverage, gotcha signal per package) enforced by the gate. Ledger D1–D10 stamped 2026-12-19. Corpus layer live: `canon/gotchas.jsonl` + `tools/dedupe_canon.py`; vendored-consumer drift check (`tools/check_deltas.py`: spotter, civ6codex); nightly gate+corpus-snapshot+rebuild timer; five contrast demos; adoption baseline: 2/2 confirm-or-deeper sessions, 1 reviewed.
 
-Review site: **http://10.0.0.180:8092/** — served by `attest-site.service` (archdesk, :8092); regenerate with `python3 tools/build_site.py`.
+Review site: **http://10.0.0.180:8092/** — served by `attest-site.service` (archdesk, :8092); regenerate with `python3 tools/build_site.py`. The moat is browsable at [`/corpus.html`](http://10.0.0.180:8092/corpus.html): adoption history (`feeds/corpus.jsonl`, snapshotted nightly by `tools/corpus.py`), the canon gotcha index, and every review across packages.
 
 Public: **https://github.com/dshumphr/attest** — the corpus's citation surface; transcripts and PRs that reference it are the training-data channel.
