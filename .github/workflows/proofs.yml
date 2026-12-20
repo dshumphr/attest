@@ -1,6 +1,6 @@
 name: proofs
 
-on: workflow_dispatch
+on: [workflow_dispatch]
 
 ## BISECT: map-form on: (push+paths+dispatch) parsed as no-triggers;
 ## single-key dispatch form tests the parser. Restore paths form if green.
