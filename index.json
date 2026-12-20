@@ -33,9 +33,9 @@
       "summary": "Typed env-var config parsing: parse_env(spec, env) coerces string values to str/int/float/bool/path by declared type. Result keys == spec keys; defaults coerce through the type; 'required' keys enforced; every ConfigError names the key. Bool uses a truth corpus, not bool(str).",
       "scope_applies": "single-process startup config from string env vars; str/int/float/bool/path types; lenient or strict unknown-key modes; defaults coerced through the declared type",
       "envelope": "parse_env p50 (50-variable spec)",
-      "fresh_reviews": 8,
+      "fresh_reviews": 9,
       "stale_reviews": 0,
-      "falsification": "4/8 red on broken"
+      "falsification": "4/9 red on broken"
     },
     {
       "name": "error-aggregation",
