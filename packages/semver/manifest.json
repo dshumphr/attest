@@ -20,6 +20,12 @@
       "checked": "proof"
     },
     {
+      "id": "c4",
+      "kind": "ensures",
+      "text": "the order laws themselves (reflexive, antisymmetric, transitive) are machine-checked in AnTT on the lexicographic-triple model — see proofs/antt/src/Order.antt",
+      "checked": "proof"
+    },
+    {
       "id": "c3",
       "kind": "ensures",
       "text": "increment(v, kind): kind in {major, minor, patch}; exactly one numeric field bumps, lower fields reset, pre/build dropped",

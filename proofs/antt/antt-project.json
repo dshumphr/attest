@@ -1,0 +1,1 @@
+{"name": "attest", "mounts": {"std": "/home/danh/src/rattle/antt/lib", "native": "/home/danh/src/rattle/antt/lib/native"}, "native-extensions": ["nat"]}

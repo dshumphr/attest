@@ -18,6 +18,8 @@ import argparse
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -209,6 +211,37 @@ def main() -> int:
             return 1
 
     index, red = [], 0
+
+    # stage 5 (optional): machine-check cited AnTT proofs when a checker binary exists.
+    proof_cited = False
+    for p in pkgs:
+        if not (p / "manifest.json").is_file():
+            continue
+        try:
+            contracts = json.loads((p / "manifest.json").read_text()).get("contracts") or []
+        except json.JSONDecodeError:
+            contracts = []
+        if any(c.get("checked") == "proof" and "proofs/antt" in str(c.get("text", "")) for c in contracts):
+            proof_cited = True
+            break
+    if proof_cited:
+        antt = shutil.which("antt")
+        if not antt:
+            cand = Path.home() / "src/rattle/antt/target/release/antt"
+            antt = str(cand) if cand.is_file() else None
+        if antt:
+            r = subprocess.run(
+                [antt, "check", str(ROOT / "proofs/antt/src")],
+                capture_output=True, text=True, cwd=str(ROOT / "proofs/antt"),
+            )
+            if r.returncode != 0:
+                red += 1
+                tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-12:])
+                print(f"ERR antt: proof check refused (exit {r.returncode})\n{tail}")
+            else:
+                print("OK  antt: cited AnTT proofs machine-checked (antt check src)")
+        else:
+            print("SKIP antt: proofs cited, no checker binary (PATH or ~/src/rattle/antt/target/release/antt) — cite-only")
     for pkgdir in pkgs:
         try:
             ok, lines, entry = run_package(pkgdir)

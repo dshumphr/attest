@@ -1,0 +1,25 @@
+name: proofs
+
+on:
+  push:
+    paths:
+      - "proofs/**"
+      - "packages/semver/manifest.json"
+      - ".github/workflows/proofs.yml"
+  workflow_dispatch:
+
+jobs:
+  antt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: fetch AnTT (no release asset; build stage-0 checker)
+        run: git clone --depth 1 https://github.com/anthropics/rattle "$HOME/rattle"
+      - run: cargo build --release --manifest-path "$HOME/rattle/antt/Cargo.toml"
+      - run: echo "$HOME/rattle/antt/target/release" >> "$GITHUB_PATH"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: gate (now with stage 5: antt check)
+        run: python3 harness/run.py

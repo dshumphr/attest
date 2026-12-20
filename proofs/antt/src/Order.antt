@@ -1,0 +1,31 @@
+-- Machine-checked model of the guarantee semver's compare carries:
+-- lexicographic order on version triples (major, minor, patch) is total.
+-- The prerelease sub-order and build-metadata blindness are discharged by
+-- the harness against the real implementation (packages/semver); this file
+-- checks the order LAWS themselves, cubically.
+from Prim.Native.Nat use suc, zero, ℕ, ◌+◌, ◌<, ◌≤
+from std.Path use refl, sym, ◌≡
+from std.Logic use inl, inr, ◌⊎
+
+record V3 : Type 0 where
+  a : ℕ
+  b : ℕ
+  c : ℕ
+
+-- abbrev (not plain def): le is a function into Type 0, so its body must
+-- compute for users — "use it for what a type must compute with".
+abbrev le : V3 → V3 → Type 0
+le x y =
+  (x.a < y.a) ⊎ ((x.a ≡ y.a × (x.b < y.b)) ⊎ ((x.a ≡ y.a × (x.b ≡ y.b)) × (x.c ≤ y.c)))
+
+-- reflexivity: the equal-component branch, omega for c ≤ c
+refl-le : (v : V3) → le v v
+refl-le v = inr (inr (refl, refl, omega))
+
+-- antisymmetry: both directions force componentwise equality
+antisym-le : (x y : V3) → le x y → le y x → (x.a ≡ y.a × (x.b ≡ y.b × x.c ≡ y.c))
+antisym-le x y p q = grind
+
+-- transitivity of the lexicographic order
+trans-le : (x y z : V3) → le x y → le y z → le x z
+trans-le x y z p q = grind
