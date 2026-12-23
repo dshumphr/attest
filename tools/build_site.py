@@ -460,6 +460,8 @@ def main() -> int:
 
     # corpus dashboard
     (OUT / "corpus.html").write_text(shell("attest — corpus dashboard", nav, corpus_page(files)))
+    subprocess.run([sys.executable, str(ROOT / "tools" / "make_feed.py")],
+                   capture_output=True, text=True, cwd=ROOT)
 
     print(f"site: {len(files) + 2} pages ({n_md} markdown) -> {OUT.relative_to(ROOT)}/")
     return 0
