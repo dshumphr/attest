@@ -47,3 +47,11 @@ A stranger cites, forks, or files → their workload becomes a review via `revie
 ## Refusals
 
 No adjective-only posts. No follower-gated platform as origin. No post the digest cannot back with a number.
+
+## Status — 2026-12-22
+
+- Nightly timer **disabled** by danh (power outage showed 03:30 means "whenever the box wakes"); monitoring is on demand (session duty + `tools/digest.py`).
+- **Nostr identity minted**: keypair at `~/.local/state/attest-nostr/` (pubkey `7c14efa2…302c`); `tools/nostr_post.py` = openssl ed25519 signer + stdlib WebSocket client (strfry's native transport; HTTP POST is a red herring behind the relays' web frontends).
+- **Atom feed**: `tools/make_feed.py`, wired into `build_site` → `site/feed.xml`; pull-shaped like the digest, standard-shaped for readers.
+- **Open bisect**: strfry relays (primal, nos.lol) answer `OK! invalid: verify sig: bad pubkey` across two clients (python+stdlib WS, Bun+node crypto), two signer implementations, and two sig-message variants — while local openssl/node verify pass. Next probe: resend a stored event verbatim (fails ⇒ relay side; OK ⇒ my fields). damus/nostr.wine unreachable from this box.
+- **Still credential-gated**: Bluesky (phone verification at signup), Mastodon (email + OAuth ceremony), Hacker News (web-form account). The HN draft above is the one artifact waiting on a human decision.
